@@ -17,17 +17,40 @@ Replace this paragraph with your own summary of what your version does.
 
 ## How The System Works
 
-Explain your design in plain language.
+This system utilizes content-based filtering, matching song features to a user's taste profile, and separates the functions used to score a song from the function used to rank it against others.
 
-Some prompts to answer:
+The features used for scoring are a song's genre, mood, energy, valence, and acousticness. The user profile stores the user's preference for each of these features.
 
-- What features does each `Song` use in your system
-  - For example: genre, mood, energy, tempo
-- What information does your `UserProfile` store
-- How does your `Recommender` compute a score for each song
-- How do you choose which songs to recommend
+Scoring converts each feature into a 0-1 similarity value:
 
-You can include a simple diagram or bullet list if helpful.
+```
+Categorical (genre, mood): 1.0 exact match, 0.0 unrelated
+Numeric (energy, valence, acousticness): 1 - abs(target - song_value)
+```
+
+These similarity values are then combined into a weighted sum, where each weight is based on a feature's importance. The weights sum to 1, which keeps the final score's range [0,1] and allows it to be comparable across songs:
+
+```
+score = 0.30·genre_score + 0.20·mood_score + 0.20·energy_score + 0.15·valence_score
+      + 0.15·acoustic_score
+```
+
+The resulting score for a song shows how closely it matches the user's profile.
+
+Ranking is a separate step that takes the scores across the full list and determines what the user actually sees.
+
+
+
+Sample User Profile
+```
+user_profile = {
+    "favorite_genre": "lofi",
+    "favorite_mood": "chill",
+    "target_energy": 0.40,
+    "target_valence": 0.60,
+    "target_acousticness": 0.80
+}
+```
 
 ---
 
@@ -72,11 +95,44 @@ Paste a sample of your recommender's output here as a text block so a reader can
 
 ```
 # e.g.:
-# User profile: genre=indie, mood=chill, energy=low
-# Recommendations:
-#   1. ...
-#   2. ...
-#   3. ...
+# User profile: genre: "pop", mood: "happy", energy: 0.80, valence: 0.82, acousticness: 0.20
+
+Top recommendations:
+
+Sunrise City - Score: 0.99
+Because: genre: 'pop' vs 'pop' (match) -> 1.00 x 0.30 = 0.30
+  mood: 'happy' vs 'happy' (match) -> 1.00 x 0.20 = 0.20
+  energy: 0.82 vs target 0.80 -> 0.98 x 0.20 = 0.20
+  valence: 0.84 vs target 0.82 -> 0.98 x 0.15 = 0.15
+  acousticness: 0.18 vs target 0.20 -> 0.98 x 0.15 = 0.15
+
+Gym Hero - Score: 0.74
+Because: genre: 'pop' vs 'pop' (match) -> 1.00 x 0.30 = 0.30
+  mood: 'intense' vs 'happy' (no match) -> 0.00 x 0.20 = 0.00
+  energy: 0.93 vs target 0.80 -> 0.87 x 0.20 = 0.17
+  valence: 0.77 vs target 0.82 -> 0.95 x 0.15 = 0.14
+  acousticness: 0.05 vs target 0.20 -> 0.85 x 0.15 = 0.13
+
+Rooftop Lights - Score: 0.67
+Because: genre: 'indie pop' vs 'pop' (no match) -> 0.00 x 0.30 = 0.00
+  mood: 'happy' vs 'happy' (match) -> 1.00 x 0.20 = 0.20
+  energy: 0.76 vs target 0.80 -> 0.96 x 0.20 = 0.19
+  valence: 0.81 vs target 0.82 -> 0.99 x 0.15 = 0.15
+  acousticness: 0.35 vs target 0.20 -> 0.85 x 0.15 = 0.13
+
+Neon Carnival - Score: 0.50
+Because: genre: 'funk' vs 'pop' (no match) -> 0.00 x 0.30 = 0.00
+  mood: 'playful' vs 'happy' (no match) -> 0.00 x 0.20 = 0.00
+  energy: 0.80 vs target 0.80 -> 1.00 x 0.20 = 0.20
+  valence: 0.85 vs target 0.82 -> 0.97 x 0.15 = 0.15
+  acousticness: 0.20 vs target 0.20 -> 1.00 x 0.15 = 0.15
+
+Night Drive Loop - Score: 0.44
+Because: genre: 'synthwave' vs 'pop' (no match) -> 0.00 x 0.30 = 0.00
+  mood: 'moody' vs 'happy' (no match) -> 0.00 x 0.20 = 0.00
+  energy: 0.75 vs target 0.80 -> 0.95 x 0.20 = 0.19
+  valence: 0.49 vs target 0.82 -> 0.67 x 0.15 = 0.10
+  acousticness: 0.22 vs target 0.20 -> 0.98 x 0.15 = 0.15
 ```
 
 **Screenshot or video** *(optional)*: <!-- Insert a screenshot or demo video link here -->

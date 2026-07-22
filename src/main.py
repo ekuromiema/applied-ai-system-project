@@ -15,8 +15,14 @@ from recommender import load_songs, recommend_songs
 def main() -> None:
     songs = load_songs("data/songs.csv") 
 
-    # Starter example profile
-    user_prefs = {"genre": "pop", "mood": "happy", "energy": 0.8}
+    # Starter example profile (keys match the UserProfile dataclass fields)
+    user_prefs = {
+        "favorite_genre": "pop",
+        "favorite_mood": "happy",
+        "target_energy": 0.80,
+        "target_valence": 0.82,
+        "target_acousticness": 0.20,
+    }
 
     recommendations = recommend_songs(user_prefs, songs, k=5)
 
