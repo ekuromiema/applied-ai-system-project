@@ -17,12 +17,23 @@ def main() -> None:
 
     # Starter example profile (keys match the UserProfile dataclass fields)
     user_prefs = {
-        "favorite_genre": "pop",
-        "favorite_mood": "happy",
-        "target_energy": 0.80,
-        "target_valence": 0.82,
-        "target_acousticness": 0.20,
+        "favorite_genre": "lofi", "favorite_mood": "chill",
+        "target_energy": 0.35, "target_valence": 0.60, "target_acousticness": 0.85,
     }
+
+# NORMAL = {
+#     "High-Energy Pop": {
+        
+#     },
+#     "Chill Lofi": {
+#         "favorite_genre": "lofi", "favorite_mood": "chill",
+#         "target_energy": 0.35, "target_valence": 0.60, "target_acousticness": 0.85,
+#     },
+#     "Deep Intense Rock": {
+#         "favorite_genre": "rock", "favorite_mood": "intense",
+#         "target_energy": 0.90, "target_valence": 0.40, "target_acousticness": 0.10,
+#     },
+# }
 
     recommendations = recommend_songs(user_prefs, songs, k=5)
 
