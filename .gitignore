@@ -13,3 +13,9 @@ venv/
 
 # Pytest cache
 .pytest_cache/
+
+# Runtime interaction logs
+logs/
+
+# Local environment variables (e.g. GEMINI_API_KEY)
+.env

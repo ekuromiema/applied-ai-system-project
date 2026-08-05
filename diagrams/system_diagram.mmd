@@ -1,0 +1,17 @@
+flowchart LR
+
+    A[User Query] --> B[Retriever]
+
+    B --> C[Recommendation Engine]
+
+    C --> D[LLM Explainer (Gemini)]
+    D --> E[Recommended Songs + Explanation]
+
+    D -.API fails or no key.-> F[Fallback Explanation]
+    F --> E
+
+    E --> G[Human/User Reviews Results]
+
+    H[Testing (pytest)] --> B
+    H --> C
+    H --> D

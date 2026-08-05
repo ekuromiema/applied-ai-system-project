@@ -110,44 +110,62 @@ def score_song(user_prefs: Dict, song: Dict) -> Tuple[float, List[str]]:
     favorite_genre, favorite_mood, target_energy, target_valence,
     target_acousticness.
 
+    A categorical preference may be None when the user named a genre or mood
+    that does not exist in the catalog (an "unknown" value). Such a feature is
+    dropped from the score and the weights of the remaining features are
+    renormalized, so the final score still lands in [0, 1] and stays
+    comparable across songs. This also fixes the original all-or-nothing
+    behavior where an unknown genre silently wasted 30% of every score.
+    Note: profile derivation always supplies a genre and a mood -- None here
+    only ever means "not in the catalog", never "the user skipped it", and the
+    pipeline logs those unknown values separately.
+
     Required by recommend_songs() and src/main.py
     """
-    reasons: List[str] = []
-    score = 0.0
-
-    # Categorical features: exact match -> 1.0, otherwise 0.0.
     categorical = [
         ("genre", "favorite_genre"),
         ("mood", "favorite_mood"),
     ]
-    for feature, pref_key in categorical:
-        preferred = user_prefs[pref_key]
-        song_value = song[feature]
-        similarity = 1.0 if song_value == preferred else 0.0
-        weight = WEIGHTS[feature]
-        contribution = similarity * weight
-        score += contribution
-        verdict = "match" if similarity == 1.0 else "no match"
-        reasons.append(
-            f"{feature}: '{song_value}' vs '{preferred}' ({verdict}) "
-            f"-> {similarity:.2f} x {weight:.2f} = {contribution:.2f}"
-        )
-
-    # Numeric features: similarity = 1 - |target - value|, floored at 0.
     numeric = [
         ("energy", "target_energy"),
         ("valence", "target_valence"),
         ("acousticness", "target_acousticness"),
     ]
-    for feature, pref_key in numeric:
-        target = user_prefs[pref_key]
+
+    # Only score features whose preference is known (unknown categoricals
+    # arrive as None from profile derivation and are skipped here).
+    active = [
+        (feature, pref_key, kind)
+        for kind, pairs in (("cat", categorical), ("num", numeric))
+        for feature, pref_key in pairs
+        if user_prefs.get(pref_key) is not None
+    ]
+
+    if not active:
+        return 0.0, ["no usable preferences in profile"]
+
+    # Renormalize weights over the active features so the score stays in [0, 1].
+    total_weight = sum(WEIGHTS[feature] for feature, _, _ in active)
+
+    reasons: List[str] = []
+    score = 0.0
+    for feature, pref_key, kind in active:
+        weight = WEIGHTS[feature] / total_weight
+        preferred = user_prefs[pref_key]
         song_value = song[feature]
-        similarity = max(0.0, 1.0 - abs(target - song_value))
-        weight = WEIGHTS[feature]
+
+        if kind == "cat":
+            similarity = 1.0 if song_value == preferred else 0.0
+            verdict = "match" if similarity == 1.0 else "no match"
+            detail = f"'{song_value}' vs '{preferred}' ({verdict})"
+        else:
+            similarity = max(0.0, 1.0 - abs(preferred - song_value))
+            detail = f"{song_value:.2f} vs target {preferred:.2f}"
+
         contribution = similarity * weight
         score += contribution
         reasons.append(
-            f"{feature}: {song_value:.2f} vs target {target:.2f} "
+            f"{feature}: {detail} "
             f"-> {similarity:.2f} x {weight:.2f} = {contribution:.2f}"
         )
 
