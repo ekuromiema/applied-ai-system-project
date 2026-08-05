@@ -1,11 +1,11 @@
-# 🎵 TuneRECS — A RAG-Powered Music Recommender
+# 🎵 TuneRECS - A RAG-Powered Music Recommender
 
 ## The Original Project (Modules 1–3)
 
 This project extends **Music Recommender Simulation (TuneRECS)**, a content-based
 recommender I built in Module 4 from CodePath AI110. 
 
-The original goal was to represent songs and a user "taste profile" as data, then design a scoring rule that turned that data into a ranked list of recommendations. It could score any song against a hand-typed profile (a favorite genre, a favorite mood, and target energy/valence/acousticness values), combine those five per-feature similarities into one weighted score, and rank the catalog — showing an arithmetic breakdown of *why* each song scored the way it did. It had no natural-language understanding, no retrieval, no LLM, and no inputnmvalidation: the profile had to be typed as a Python dictionary, and bad input crashed the program.
+The original goal was to represent songs and a user "taste profile" as data, then design a scoring rule that turned that data into a ranked list of recommendations. It could score any song against a hand-typed profile (a favorite genre, a favorite mood, and target energy/valence/acousticness values), combine those five per-feature similarities into one weighted score, and rank the catalog, showing an arithmetic breakdown of *why* each song scored the way it did. It had no natural-language understanding, no retrieval, no LLM, and no inputnmvalidation: the profile had to be typed as a Python dictionary, and bad input crashed the program.
 
 ---
 
@@ -13,7 +13,7 @@ The original goal was to represent songs and a user "taste profile" as data, the
 
 **TuneRECS** now takes a request in plain English, *"chill lofi beats for late-night studying"*, **retrieves** the songs in its catalog that are actually relevant to that request, uses those retrieved songs as **context** to build a taste profile and rank recommendations, and then has an **LLM generate a natural-language explanation grounded in the retrieved songs**. Every stage degrades safely: if retrieval finds nothing, or the LLM is unavailable, the system still returns useful recommendations instead of crashing.
 
-**Why it matters:** the original version could only answer a question the user had already translated into numbers, which is not how anyone actually asks for music. The interesting problem in a real recommender is bridging *how people describe what they want* and *what the system can compute over*. Retrieval-Augmented Generation (RAG) is that bridge here: retrieval turns loose language into a concrete set of candidate songs, and those candidates ground both the math and the explanation — so the LLM describes real songs from the catalog rather than inventing plausible-sounding ones.
+**Why it matters:** the original version could only answer a question the user had already translated into numbers, which is not how anyone actually asks for music. The interesting problem in a real recommender is bridging *how people describe what they want* and *what the system can compute over*. Retrieval-Augmented Generation (RAG) is that bridge here: retrieval turns loose language into a concrete set of candidate songs, and those candidates ground both the math and the explanation, so the LLM describes real songs from the catalog rather than inventing plausible-sounding ones.
 
 ---
 
@@ -101,7 +101,7 @@ export GEMINI_API_KEY="your_key_here"   # Mac or Linux
 ```
 
 > This step is **optional**. Without a key the program still runs end to end and
-> prints the deterministic score-breakdown explanation instead — that is the LLM
+> prints the deterministic score-breakdown explanation instead, that is the LLM
 > fallback path working as designed.
 
 **4. Run the app** from the project root:
@@ -217,7 +217,7 @@ and no mood, only a *situation* ("gym") and an *intensity* ("high energy", "hype
 Retrieval matched those words against the song descriptions, and the profile
 (`pop` / `intense`, energy `0.88`) was derived entirely from what came back.
 
-### Example 3 — An unsupported genre (graceful degradation)
+### Example 3 - An unsupported genre (graceful degradation)
 
 **Input:** `python -m src.main "some fun kpop to dance to" --k 2`
 
@@ -255,8 +255,7 @@ If you want great tracks to dance to, *Neon Carnival* brings lively energy with 
 The catalog has no k-pop, and the system says so instead of silently pretending
 otherwise. The genre feature is dropped and the remaining four weights are
 renormalized (note `0.29` and `0.21` instead of `0.30` and `0.15`), so the score stays
-in [0, 1] and comparable. **This example also exposes a real flaw** — see
-*Testing Summary* below.
+in [0, 1] and comparable.
 
 ---
 
@@ -290,8 +289,8 @@ in [0, 1] and comparable. **This example also exposes a real flaw** — see
 ### What didn't work
 
 - **Test caught a real bug in my matching logic.** My first version matched genres by substring, so the query "kpop" matched "pop" sitting inside it, meaning the system would've confidently recommended pop songs for a k-pop request. I fixed it with word-boundary regex matching, which still works fine for multi-word genres like "indie pop." I don't think I would've caught this just by eyeballing the output.
-- **Lexical retrieval matches words, not meaning - and that can backfire on itself**In Example 3, "some kpop to dance to" retrieved exactly one song, Velvet Hours (romantic r&b), just because the word "dance" shows up in its description. The profile then got built from that one song, so of course it matched perfectly and scored 1.00 — a suspiciously confident number for a bad recommendation. A high score just means "consistent with what got retrieved," not "a good answer," and one weak match can end up deciding the whole result.
-- **The first Gemini integration truncated its own output.** Explanations would stop mid-sentence. Turned out it wasn't the prompt or the model — it was the token budget being shared with thinking tokens.
+- **Lexical retrieval matches words, not meaning - and that can backfire on itself**In Example 3, "some kpop to dance to" retrieved exactly one song, Velvet Hours (romantic r&b), just because the word "dance" shows up in its description. The profile then got built from that one song, so of course it matched perfectly and scored 1.00, a suspiciously confident number for a bad recommendation. A high score just means "consistent with what got retrieved," not "a good answer," and one weak match can end up deciding the whole result.
+- **The first Gemini integration truncated its own output.** Explanations would stop mid-sentence. Turned out it wasn't the prompt or the model, it was the token budget being shared with thinking tokens.
 
 ### What I learned
 
@@ -318,7 +317,7 @@ The other thing I learned is that the worst failures are the quiet ones. Both th
 - Add a minimum number of candidates so one weak lexical match can't dominate the whole result.
 - Give partial credit for related genres/moods instead of scoring them as completely unrelated.
 - Add CLI flags (`--genre`, `--energy`, etc.) so users can override the derived profile directly.
-- Add some kind of artist-diversity rule — right now LoRoom takes - two of the top three spots in Example 1.
+- Add some kind of artist-diversity rule, right now LoRoom takes - two of the top three spots in Example 1.
 Add a check that makes sure the LLM's explanation only talks about songs that were actually retrieved.
 
 ---
@@ -327,6 +326,3 @@ Add a check that makes sure the LLM's explanation only talks about songs that we
 
 👉 **[Model Card](model_card.md)**
 
-<!-- TODO (personal): add your own brief reflection here on what this project taught
-     you about AI and problem-solving. Keep the graded responsible-AI content in
-     model_card.md — reflection placed only in this README does not earn those points. -->
